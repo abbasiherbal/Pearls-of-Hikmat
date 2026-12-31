@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "Monograph": {
+      "title": "Monograph",
+      "description": "A Unani herbal, botanical, mineral, or resin materia medica monograph with classical terminology, modern scientific evidence separation, and honest bibliographic verification status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "accessionCode": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "englishName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "urduName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "urduTransliteration": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "arabicName": { "type": "string", "maxLength": 120 },
+        "arabicTransliteration": { "type": "string", "maxLength": 120 },
+        "persianName": { "type": "string", "maxLength": 120 },
+        "scientificName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "family": { "type": "string", "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["herbs", "roots", "seeds-fruits", "leaves-flowers", "gums-resins", "minerals-metals"]
+        },
+        "partUsed": { "type": "string", "maxLength": 160 },
+        "pansarNames": { "type": "array", "description": "Up to 12 local Pakistani pansar-shop names" },
+        "synonyms": { "type": "array", "description": "Up to 15 classical and regional synonyms" },
+        "mizajKey": {
+          "type": "string",
+          "enum": ["hot-dry", "hot-moist", "cold-dry", "cold-moist", "balanced"]
+        },
+        "mizajLabel": { "type": "string", "maxLength": 120 },
+        "mizajDegree": { "type": "string", "maxLength": 80 },
+        "mizajAdviaNotes": { "type": "string", "maxLength": 1200 },
+        "afal": { "type": "array", "description": "Up to 15 classical Unani actions" },
+        "istemalat": { "type": "array", "description": "Up to 15 traditional Unani uses" },
+        "miqdarKhorak": { "type": "string", "maxLength": 500 },
+        "islah": { "type": "string", "maxLength": 1000 },
+        "musleh": { "type": "string", "maxLength": 600 },
+        "badal": { "type": "string", "maxLength": 600 },
+        "muzirAsrat": { "type": "string", "maxLength": 1000 },
+        "contraindications": { "type": "string", "maxLength": 1000 },
+        "evidenceLevel": {
+          "type": "string",
+          "enum": ["established", "limited", "traditional-only"]
+        },
+        "constituents": { "type": "array", "description": "Up to 20 chemical constituents or mineral compounds" },
+        "pharmacology": { "type": "string", "maxLength": 2000 },
+        "clinicalSummary": { "type": "string", "maxLength": 2000 },
+        "safetyEvidence": { "type": "string", "maxLength": 1500 },
+        "drugInteractions": { "type": "array", "description": "Up to 15 drug or herb interactions" },
+        "classicalReferences": { "type": "array", "description": "Up to 10 classical Unani source strings" },
+        "scientificReferences": { "type": "array", "description": "Up to 10 scientific source strings" },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["sample-pending-review", "partially-verified", "verified-primary", "draft"]
+        },
+        "isSampleData": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "imageUrl": { "type": "string", "maxLength": 300 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "accessionCode",
+        "englishName",
+        "urduName",
+        "urduTransliteration",
+        "scientificName",
+        "category",
+        "mizajKey",
+        "mizajLabel",
+        "evidenceLevel",
+        "verificationStatus",
+        "isSampleData",
+        "visibility",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OfflineBookmark": {
+      "title": "OfflineBookmark",
+      "description": "Per-user record tracking which monographs are saved for cross-device offline library sync.",
+      "type": "object",
+      "properties": {
+        "monographId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["monographId", "userId", "savedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Presence of a document keyed by user UID designates a verified encyclopedia curator/admin.",
+      "type": "object",
+      "properties": {
+        "grantedAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["grantedAt"]
+    }
+  },
+  "firestore": {
+    "/monographs/{monographId}": {
+      "schema": { "$ref": "#/entities/Monograph" },
+      "description": "Public Unani materia medica monographs and private user drafts."
+    },
+    "/users/{userId}/bookmarks/{monographId}": {
+      "schema": { "$ref": "#/entities/OfflineBookmark" },
+      "description": "User-private list of monographs bookmarked for offline synchronization."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Server-managed administrator role records; client writes are denied."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Mufradat Unani Materia Medica">
+  <rect width="512" height="512" rx="96" fill="#1B4332"/>
+  <rect x="44" y="44" width="424" height="424" rx="68" fill="none" stroke="#E5DFD2" stroke-width="6" stroke-opacity="0.35"/>
+  <!-- Stylized botanical leaf + apothecary mortar arc -->
+  <path d="M256 112C206 164 176 226 176 286c0 46 34 84 80 94 46-10 80-48 80-94 0-60-30-122-80-174z" fill="none" stroke="#FAF8F4" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M256 154v224" stroke="#FAF8F4" stroke-width="14" stroke-linecap="round"/>
+  <path d="M256 232l44-34M256 276l-46-32M256 320l42-30" stroke="#FAF8F4" stroke-width="12" stroke-linecap="round" stroke-opacity="0.85"/>
+  <path d="M168 408h176" stroke="#C8A96A" stroke-width="14" stroke-linecap="round"/>
+</svg>

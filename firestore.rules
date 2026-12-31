@@ -1,0 +1,306 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Reusable Hardened Helpers
+    // ------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'aamirhussainsgd@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(data, key, maxItems) {
+      return !(key in data) || (
+        data[key] is list &&
+        data[key].size() <= maxItems &&
+        (data[key].size() == 0 || data[key][0] is string)
+      );
+    }
+
+    function isValidMonograph(data, docId) {
+      return data.keys().hasAll([
+        'id',
+        'accessionCode',
+        'englishName',
+        'urduName',
+        'urduTransliteration',
+        'scientificName',
+        'category',
+        'mizajKey',
+        'mizajLabel',
+        'evidenceLevel',
+        'verificationStatus',
+        'isSampleData',
+        'visibility',
+        'ownerId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id',
+        'accessionCode',
+        'englishName',
+        'urduName',
+        'urduTransliteration',
+        'arabicName',
+        'arabicTransliteration',
+        'persianName',
+        'scientificName',
+        'family',
+        'category',
+        'partUsed',
+        'pansarNames',
+        'synonyms',
+        'mizajKey',
+        'mizajLabel',
+        'mizajDegree',
+        'mizajAdviaNotes',
+        'afal',
+        'istemalat',
+        'miqdarKhorak',
+        'islah',
+        'musleh',
+        'badal',
+        'muzirAsrat',
+        'contraindications',
+        'evidenceLevel',
+        'constituents',
+        'pharmacology',
+        'clinicalSummary',
+        'safetyEvidence',
+        'drugInteractions',
+        'classicalReferences',
+        'scientificReferences',
+        'verificationStatus',
+        'isSampleData',
+        'visibility',
+        'imageUrl',
+        'summary',
+        'ownerId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.id == docId &&
+      data.accessionCode is string && data.accessionCode.size() >= 1 && data.accessionCode.size() <= 40 &&
+      data.englishName is string && data.englishName.size() >= 1 && data.englishName.size() <= 120 &&
+      data.urduName is string && data.urduName.size() >= 1 && data.urduName.size() <= 120 &&
+      data.urduTransliteration is string && data.urduTransliteration.size() >= 1 && data.urduTransliteration.size() <= 120 &&
+      isOptString(data, 'arabicName', 120) &&
+      isOptString(data, 'arabicTransliteration', 120) &&
+      isOptString(data, 'persianName', 120) &&
+      data.scientificName is string && data.scientificName.size() >= 1 && data.scientificName.size() <= 160 &&
+      isOptString(data, 'family', 120) &&
+      data.category in ['herbs', 'roots', 'seeds-fruits', 'leaves-flowers', 'gums-resins', 'minerals-metals'] &&
+      isOptString(data, 'partUsed', 160) &&
+      isBoundedStringList(data, 'pansarNames', 12) &&
+      isBoundedStringList(data, 'synonyms', 15) &&
+      data.mizajKey in ['hot-dry', 'hot-moist', 'cold-dry', 'cold-moist', 'balanced'] &&
+      data.mizajLabel is string && data.mizajLabel.size() >= 1 && data.mizajLabel.size() <= 120 &&
+      isOptString(data, 'mizajDegree', 80) &&
+      isOptString(data, 'mizajAdviaNotes', 1200) &&
+      isBoundedStringList(data, 'afal', 15) &&
+      isBoundedStringList(data, 'istemalat', 15) &&
+      isOptString(data, 'miqdarKhorak', 500) &&
+      isOptString(data, 'islah', 1000) &&
+      isOptString(data, 'musleh', 600) &&
+      isOptString(data, 'badal', 600) &&
+      isOptString(data, 'muzirAsrat', 1000) &&
+      isOptString(data, 'contraindications', 1000) &&
+      data.evidenceLevel in ['established', 'limited', 'traditional-only'] &&
+      isBoundedStringList(data, 'constituents', 20) &&
+      isOptString(data, 'pharmacology', 2000) &&
+      isOptString(data, 'clinicalSummary', 2000) &&
+      isOptString(data, 'safetyEvidence', 1500) &&
+      isBoundedStringList(data, 'drugInteractions', 15) &&
+      isBoundedStringList(data, 'classicalReferences', 10) &&
+      isBoundedStringList(data, 'scientificReferences', 10) &&
+      data.verificationStatus in ['sample-pending-review', 'partially-verified', 'verified-primary', 'draft'] &&
+      data.isSampleData is bool &&
+      data.visibility in ['public', 'private'] &&
+      isOptString(data, 'imageUrl', 300) &&
+      isOptString(data, 'summary', 600) &&
+      isValidId(data.ownerId) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId, monographId) {
+      return data.keys().hasAll(['monographId', 'userId', 'savedAt']) &&
+        data.keys().hasOnly(['monographId', 'userId', 'savedAt']) &&
+        isValidId(data.monographId) &&
+        data.monographId == monographId &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.savedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Startup Connection Check Document (read-only single doc)
+    // ------------------------------------------------------------------
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Admin Role Directory (read own or admin; client writes forbidden)
+    // ------------------------------------------------------------------
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Materia Medica Monographs Collection
+    // ------------------------------------------------------------------
+    match /monographs/{monographId} {
+      allow get: if isValidId(monographId) && (
+        existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      // Explicit resource.data filter enforced on list queries
+      allow list: if existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        isAdmin();
+
+      // Contributors cannot self-assign verified-primary status without admin role
+      allow create: if isVerifiedUser() &&
+        isValidId(monographId) &&
+        isValidMonograph(incoming(), monographId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().verificationStatus != 'verified-primary' || isAdmin());
+
+      allow update: if isVerifiedUser() &&
+        isValidId(monographId) &&
+        isValidMonograph(incoming(), monographId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().verificationStatus != 'verified-primary' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'accessionCode',
+              'englishName',
+              'urduName',
+              'urduTransliteration',
+              'arabicName',
+              'arabicTransliteration',
+              'persianName',
+              'scientificName',
+              'family',
+              'category',
+              'partUsed',
+              'pansarNames',
+              'synonyms',
+              'mizajKey',
+              'mizajLabel',
+              'mizajDegree',
+              'mizajAdviaNotes',
+              'afal',
+              'istemalat',
+              'miqdarKhorak',
+              'islah',
+              'musleh',
+              'badal',
+              'muzirAsrat',
+              'contraindications',
+              'evidenceLevel',
+              'constituents',
+              'pharmacology',
+              'clinicalSummary',
+              'safetyEvidence',
+              'drugInteractions',
+              'classicalReferences',
+              'scientificReferences',
+              'verificationStatus',
+              'isSampleData',
+              'visibility',
+              'imageUrl',
+              'summary',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(monographId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ------------------------------------------------------------------
+    // User-Private Offline Bookmarks Sync
+    // ------------------------------------------------------------------
+    match /users/{userId}/bookmarks/{monographId} {
+      allow get: if isValidId(userId) && isValidId(monographId) && isOwner(userId);
+      allow list: if isValidId(userId) && isOwner(userId);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(monographId) &&
+        isOwner(userId) &&
+        isValidBookmark(incoming(), userId, monographId) &&
+        incoming().savedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(monographId) &&
+        isOwner(userId) &&
+        isValidBookmark(incoming(), userId, monographId) &&
+        incoming().userId == existing().userId &&
+        incoming().monographId == existing().monographId &&
+        incoming().savedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['savedAt']);
+
+      allow delete: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidId(monographId) &&
+        isOwner(userId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Mufradat — Unani Materia Medica",
+  "description": "Searchable Unani herbal and mineral medicine encyclopedia with Urdu, Arabic, Persian, and scientific nomenclature, classical Mizaj profiles, modern evidence separation, Firestore cloud storage, and offline PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
